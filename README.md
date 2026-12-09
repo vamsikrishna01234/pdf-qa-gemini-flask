@@ -1,25 +1,28 @@
-## PDF Q&A with Flask and Gemini
+# PDF Q&A (RAG) with Flask, FAISS and Gemini
 
-A small backend that lets you upload a PDF and ask questions about it. Answers come only from the PDF's content, using Google's Gemini API.
+A small RAG (Retrieval-Augmented Generation) backend. Upload a PDF, then ask questions. Answers come only from the most relevant parts of the PDF.
 
- Features
-- Upload a PDF and extract its text (pypdf)
-- Ask questions about the PDF through a simple API
-- Answers are grounded in the document, so it says so when the PDF doesn't cover something
+## How it works
+1. Extract the PDF text (pypdf)
+2. Split the text into overlapping chunks (800 characters, 150 overlap)
+3. Create embeddings for each chunk (Gemini embedding model)
+4. Store the vectors in a FAISS index
+5. For each question, find the top 4 most similar chunks
+6. Send those chunks and the question to Gemini, which answers only from them
 
- Tech stack
-Python, Flask, pypdf, Google Gemini API (google-genai)
+## Tech stack
+Python, Flask, pypdf, FAISS, NumPy, Google Gemini API (google-genai)
 
-API
-- POST /upload : upload a PDF file (form field "file")
+## API
+- POST /upload : upload a PDF file (form field "file"). Returns the number of chunks indexed.
 - POST /ask : send JSON like {"question": "Summarize this document"}
 
- How to run
-1. Install: pip install flask pypdf google-genai
+## How to run
+1. Install: pip install flask pypdf google-genai faiss-cpu numpy
 2. Set your Gemini API key as an environment variable named GEMINI_API_KEY
 3. Run: python app.py
 4. Upload a PDF: curl -F "file=@your.pdf" http://127.0.0.1:5000/upload
 5. Ask a question: curl -X POST -H "Content-Type: application/json" -d "{\"question\":\"Summarize this document\"}" http://127.0.0.1:5000/ask
 
- Notes
-The API key is never stored in the code. The uploaded PDF is kept in memory only, so it resets when the server restarts.
+## Notes
+The index is kept in memory, so it resets when the server restarts. Only one PDF is indexed at a time (the last one uploaded).
